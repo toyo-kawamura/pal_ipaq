@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>身体活動レベル判定 — IPAQ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F4F1EB;
+    --surface: #FDFCF9;
+    --border: #DDD9CF;
+    --text: #1A1814;
+    --muted: #6B6760;
+    --accent: #2D5A3D;
+    --accent-light: #E8F0EB;
+    --accent-mid: #4A8A60;
+    --warn: #8A4A1A;
+    --warn-light: #F5EBE0;
+    --info: #1A3A6B;
+    --info-light: #E5ECF5;
+    --low-bg: #F9F0E5;
+    --low-text: #7A4010;
+    --mod-bg: #E5EDF8;
+    --mod-text: #1A3A6B;
+    --high-bg: #E5F0EB;
+    --high-text: #1A4A2A;
+  }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text);
+  }
+
+  header p {
+    margin-top: 0.5rem;
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 10px;
+  }
+
+  .q-label {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.65;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+
+  .q-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    line-height: 1.6;
+    padding: 6px 10px;
+    background: var(--bg);
+    border-radius: 6px;
+    border-left: 2px solid var(--border);
+  }
+
+  .toggle-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .toggle-btn {
+    flex: 1;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-weight: 400;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    background: var(--bg);
+    color: var(--text);
+    text-align: center;
+    transition: all 0.15s;
+  }
+
+  .toggle-btn:hover { background: var(--border); }
+
+  .toggle-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .input-row input[type="number"] {
+    width: 70px;
+    padding: 8px 10px;
+    font-size: 15px;
+    font-family: 'DM Mono', monospace;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .input-row input[type="number"]:focus {
+    border-color: var(--accent-mid);
+  }
+
+  .input-row label {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .hidden { display: none !important; }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 1.5rem 0;
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: 'Noto Sans JP', sans-serif;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: var(--accent);
+    color: #fff;
+    margin-top: 1.5rem;
+    transition: background 0.15s, transform 0.1s;
+    letter-spacing: 0.02em;
+  }
+
+  .submit-btn:hover { background: #24492F; }
+  .submit-btn:active { transform: scale(0.99); }
+
+  .result-wrap {
+    margin-top: 1.5rem;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .result-header {
+    padding: 1.25rem 1.5rem;
+  }
+
+  .result-wrap.low .result-header { background: var(--low-bg); }
+  .result-wrap.moderate .result-header { background: var(--mod-bg); }
+  .result-wrap.high .result-header { background: var(--high-bg); }
+
+  .result-cat {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .result-wrap.low .result-cat { color: var(--low-text); }
+  .result-wrap.moderate .result-cat { color: var(--mod-text); }
+  .result-wrap.high .result-cat { color: var(--high-text); }
+
+  .result-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .result-wrap.low .result-title { color: var(--low-text); }
+  .result-wrap.moderate .result-title { color: var(--mod-text); }
+  .result-wrap.high .result-title { color: var(--high-text); }
+
+  .result-desc {
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .result-wrap.low .result-desc { color: var(--low-text); }
+  .result-wrap.moderate .result-desc { color: var(--mod-text); }
+  .result-wrap.high .result-desc { color: var(--high-text); }
+
+  .result-reasons {
+    background: var(--surface);
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .result-reasons p {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .result-reasons ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .result-reasons ul li {
+    font-size: 13px;
+    color: var(--text);
+    padding: 4px 0;
+    padding-left: 14px;
+    position: relative;
+    line-height: 1.5;
+  }
+
+  .result-reasons ul li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: var(--accent-mid);
+    font-size: 12px;
+  }
+
+  .result-mets {
+    background: var(--bg);
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .met-chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .met-chip.total {
+    background: var(--accent-light);
+    border-color: var(--accent-mid);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .reset-btn {
+    width: 100%;
+    padding: 10px;
+    font-size: 13px;
+    font-family: 'Noto Sans JP', sans-serif;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--muted);
+    margin-top: 10px;
+    transition: all 0.15s;
+  }
+
+  .reset-btn:hover { background: var(--border); color: var(--text); }
+
+  footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  @media (max-width: 480px) {
+    header h1 { font-size: 20px; }
+    .q-card { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <p class="header-tag">IPAQ — International Physical Activity Questionnaire</p>
+    <h1>身体活動レベル判定ツール</h1>
+    <p>この1週間の身体活動について回答することで、低・中・高の身体活動レベルを判定します。</p>
+  </header>
+
+  <!-- Q1a -->
+  <div class="q-card">
+    <p class="section-label">質問 1a ｜ 強い身体活動 — 日数</p>
+    <p class="q-label">この1週間で、強い身体活動（重い荷物の運搬、自転車で坂道を上ること、ジョギング、テニスのシングルスなど）を行った日は何日ありましたか？</p>
+    <div class="toggle-row">
+      <button class="toggle-btn" id="q1a-yes" onclick="toggleQ('q1a','yes')">日数を入力する</button>
+      <button class="toggle-btn" id="q1a-no" onclick="toggleQ('q1a','no')">ない</button>
+    </div>
+    <div id="q1a-input" class="hidden input-row">
+      <input type="number" id="q1a-days" min="1" max="7" placeholder="0">
+      <label for="q1a-days">日 / 週</label>
+    </div>
+  </div>
+
+  <!-- Q1b -->
+  <div class="q-card hidden" id="q1b-card">
+    <p class="section-label">質問 1b ｜ 強い身体活動 — 時間</p>
+    <p class="q-label">強い身体活動を行った日は、平均で1日合計どのくらいの時間行いましたか？</p>
+    <div class="input-row">
+      <input type="number" id="q1b-h" min="0" max="23" placeholder="0">
+      <label for="q1b-h">時間</label>
+      <input type="number" id="q1b-m" min="0" max="59" placeholder="0">
+      <label for="q1b-m">分</label>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Q2a -->
+  <div class="q-card">
+    <p class="section-label">質問 2a ｜ 中等度の身体活動 — 日数</p>
+    <p class="q-label">この1週間で、中等度の身体活動（軽い荷物の運搬、子供との鬼ごっこ、ゆっくり泳ぐこと、テニスのダブルス、カートを使わないゴルフなど）を行った日は何日ありましたか？</p>
+    <p class="q-sub">※ 歩行・ウォーキングは含めないでください</p>
+    <div class="toggle-row">
+      <button class="toggle-btn" id="q2a-yes" onclick="toggleQ('q2a','yes')">日数を入力する</button>
+      <button class="toggle-btn" id="q2a-no" onclick="toggleQ('q2a','no')">ない</button>
+    </div>
+    <div id="q2a-input" class="hidden input-row">
+      <input type="number" id="q2a-days" min="1" max="7" placeholder="0">
+      <label for="q2a-days">日 / 週</label>
+    </div>
+  </div>
+
+  <!-- Q2b -->
+  <div class="q-card hidden" id="q2b-card">
+    <p class="section-label">質問 2b ｜ 中等度の身体活動 — 時間</p>
+    <p class="q-label">中等度の身体活動を行った日は、平均で1日合計どのくらいの時間行いましたか？</p>
+    <div class="input-row">
+      <input type="number" id="q2b-h" min="0" max="23" placeholder="0">
+      <label for="q2b-h">時間</label>
+      <input type="number" id="q2b-m" min="0" max="59" placeholder="0">
+      <label for="q2b-m">分</label>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Q3a -->
+  <div class="q-card">
+    <p class="section-label">質問 3a ｜ 歩行 — 日数</p>
+    <p class="q-label">この1週間で、10分間以上続けて歩くことは何日ありましたか？</p>
+    <p class="q-sub">仕事中・日常生活・移動・ウォーキング・散歩などすべてを含みます</p>
+    <div class="toggle-row">
+      <button class="toggle-btn" id="q3a-yes" onclick="toggleQ('q3a','yes')">日数を入力する</button>
+      <button class="toggle-btn" id="q3a-no" onclick="toggleQ('q3a','no')">ない</button>
+    </div>
+    <div id="q3a-input" class="hidden input-row">
+      <input type="number" id="q3a-days" min="1" max="7" placeholder="0">
+      <label for="q3a-days">日 / 週</label>
+    </div>
+  </div>
+
+  <!-- Q3b -->
+  <div class="q-card hidden" id="q3b-card">
+    <p class="section-label">質問 3b ｜ 歩行 — 時間</p>
+    <p class="q-label">そのような日は、平均で1日合計どのくらいの時間歩きましたか？</p>
+    <div class="input-row">
+      <input type="number" id="q3b-h" min="0" max="23" placeholder="0">
+      <label for="q3b-h">時間</label>
+      <input type="number" id="q3b-m" min="0" max="59" placeholder="0">
+      <label for="q3b-m">分</label>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Q4 -->
+  <div class="q-card">
+    <p class="section-label">質問 4 ｜ 座位・横臥時間（平日）</p>
+    <p class="q-label">平日には、平均で1日合計どのくらいの時間、座ったり寝転んだりして過ごしましたか？<br>机に向かう・読書・テレビ視聴など、仕事中・自宅・余暇すべてを含みます。</p>
+    <p class="q-sub">※ 睡眠時間は含めません</p>
+    <div class="input-row">
+      <input type="number" id="q4-h" min="0" max="23" placeholder="0">
+      <label for="q4-h">時間</label>
+      <input type="number" id="q4-m" min="0" max="59" placeholder="0">
+      <label for="q4-m">分</label>
+    </div>
+  </div>
+
+  <button class="submit-btn" onclick="calculate()">身体活動レベルを判定する</button>
+
+  <div id="result-area" class="hidden"></div>
+
+  <footer>
+    本ツールはIPAQ（国際標準化身体活動質問票）の短縮版に基づき身体活動レベルを判定します。診断・医療目的ではありません。METs係数：強い活動 8.0、中等度 4.0、歩行 3.3。
+  </footer>
+</div>
+
+<script>
+  const states = { q1a: null, q2a: null, q3a: null };
+
+  function toggleQ(qid, val) {
+    states[qid] = val;
+    document.getElementById(qid+'-yes').classList.toggle('active', val==='yes');
+    document.getElementById(qid+'-no').classList.toggle('active', val==='no');
+    document.getElementById(qid+'-input').classList.toggle('hidden', val!=='yes');
+    const card = document.getElementById(qid.replace('a','b')+'-card');
+    if (card) card.classList.toggle('hidden', val!=='yes');
+  }
+
+  function n(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+  function calculate() {
+    const vigDays  = states.q1a === 'yes' ? Math.min(7, Math.max(0, n('q1a-days'))) : 0;
+    const vigMin   = states.q1a === 'yes' ? n('q1b-h')*60 + n('q1b-m') : 0;
+    const modDays  = states.q2a === 'yes' ? Math.min(7, Math.max(0, n('q2a-days'))) : 0;
+    const modMin   = states.q2a === 'yes' ? n('q2b-h')*60 + n('q2b-m') : 0;
+    const walkDays = states.q3a === 'yes' ? Math.min(7, Math.max(0, n('q3a-days'))) : 0;
+    const walkMin  = states.q3a === 'yes' ? n('q3b-h')*60 + n('q3b-m') : 0;
+    const sedMin   = n('q4-h')*60 + n('q4-m');
+
+    const metVig   = Math.round(8.0 * vigMin  * vigDays);
+    const metMod   = Math.round(4.0 * modMin  * modDays);
+    const metWalk  = Math.round(3.3 * walkMin * walkDays);
+    const metTotal = metVig + metMod + metWalk;
+    const totalDays = vigDays + modDays + walkDays;
+
+    let level = 'low';
+    const reasons = [];
+
+    if (vigDays >= 3 && metVig >= 1500) {
+      level = 'high';
+      reasons.push('強い身体活動を週3日以上実施し、1500 METs・分/週以上');
+    }
+    if (totalDays >= 7 && metTotal >= 3000) {
+      level = 'high';
+      reasons.push('合計週7日以上かつ総活動量3000 METs・分/週以上');
+    }
+    if (level !== 'high') {
+      if (vigDays >= 3 && vigMin >= 20) {
+        level = 'moderate';
+        reasons.push('強い身体活動を週3日以上・1日20分以上');
+      }
+      if (modDays >= 5 && modMin >= 30) {
+        level = 'moderate';
+        reasons.push('中等度の身体活動を週5日以上・1日30分以上');
+      }
+      if (walkDays >= 5 && walkMin >= 30) {
+        level = 'moderate';
+        reasons.push('歩行を週5日以上・1日30分以上');
+      }
+      if (totalDays >= 5 && metTotal >= 600) {
+        level = 'moderate';
+        reasons.push('週5日以上かつ総活動量600 METs・分/週以上');
+      }
+    }
+
+    const labels = {
+      low: '低身体活動（Low）',
+      moderate: '中身体活動（Moderate）',
+      high: '高身体活動（High）'
+    };
+    const cats = { low: 'Category 1', moderate: 'Category 2', high: 'Category 3' };
+    const descs = {
+      low: '中・高身体活動の基準をいずれも満たしていません。日常的に体を動かす機会を少しずつ増やしてみましょう。まずは1日10分以上の歩行から始めることが推奨されます。',
+      moderate: '適度な身体活動が行われています。健康維持に効果的なレベルです。さらなる健康増進を目指して、継続・向上を目指してみてください。',
+      high: '十分な身体活動が行われています。健康増進・疾病予防の観点から非常に望ましい状態です。この調子で継続してください。'
+    };
+
+    const reasonsHTML = reasons.length
+      ? `<div class="result-reasons">
+          <p>該当した基準</p>
+          <ul>${reasons.map(r=>`<li>${r}</li>`).join('')}</ul>
+        </div>`
+      : '';
+
+    const ra = document.getElementById('result-area');
+    ra.innerHTML = `
+      <div class="result-wrap ${level}">
+        <div class="result-header">
+          <p class="result-cat">${cats[level]}</p>
+          <p class="result-title">${labels[level]}</p>
+          <p class="result-desc">${descs[level]}</p>
+        </div>
+        ${reasonsHTML}
+        <div class="result-mets">
+          <span class="met-chip">強い活動 ${metVig} METs・分/週</span>
+          <span class="met-chip">中等度 ${metMod} METs・分/週</span>
+          <span class="met-chip">歩行 ${metWalk} METs・分/週</span>
+          <span class="met-chip total">合計 ${metTotal} METs・分/週</span>
+          <span class="met-chip">座位 ${Math.round(sedMin)} 分/日</span>
+        </div>
+      </div>
+      <button class="reset-btn" onclick="resetAll()">最初からやり直す</button>
+    `;
+    ra.classList.remove('hidden');
+    ra.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function resetAll() {
+    ['q1a','q2a','q3a'].forEach(q => {
+      states[q] = null;
+      document.getElementById(q+'-yes').classList.remove('active');
+      document.getElementById(q+'-no').classList.remove('active');
+      document.getElementById(q+'-input').classList.add('hidden');
+      const card = document.getElementById(q.replace('a','b')+'-card');
+      if (card) card.classList.add('hidden');
+    });
+    ['q1a-days','q1b-h','q1b-m','q2a-days','q2b-h','q2b-m','q3a-days','q3b-h','q3b-m','q4-h','q4-m'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('result-area').classList.add('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
