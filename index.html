@@ -475,8 +475,8 @@
     if (states.q1a === 'yes') need.push('q1a-days', 'q1b-h', 'q1b-m');
     if (states.q2a === 'yes') need.push('q2a-days', 'q2b-h', 'q2b-m');
     if (states.q3a === 'yes') need.push('q3a-days', 'q3b-h', 'q3b-m');
-    if (need.some(id => document.getElementById(id).value === ''))
-      return showError('日数・時間・分に空欄があります(0の場合は0を入力してください)。');
+    if (need.filter(id => id.endsWith('-days')).some(id => document.getElementById(id).value === ''))
+     return showError('日数が空欄です。');
     if (need.filter(id => id.endsWith('-days'))
             .some(id => { const v = Number(document.getElementById(id).value); return v < 0 || v > 7; }))
       return showError('日数は0〜7の範囲で入力してください。');
