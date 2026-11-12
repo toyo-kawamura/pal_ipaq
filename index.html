@@ -464,6 +464,23 @@
   function n(id) { return parseFloat(document.getElementById(id).value) || 0; }
 
   function calculate() {
+       const ra0 = document.getElementById('result-area');
+    const showError = msg => {
+      ra0.innerHTML = `<p class="q-sub">${msg}</p>`;
+      ra0.classList.remove('hidden');
+    };
+    if (Object.values(states).includes(null))
+      return showError('質問1a・2a・3aのすべてに回答してください。');
+    const need = [];
+    if (states.q1a === 'yes') need.push('q1a-days', 'q1b-h', 'q1b-m');
+    if (states.q2a === 'yes') need.push('q2a-days', 'q2b-h', 'q2b-m');
+    if (states.q3a === 'yes') need.push('q3a-days', 'q3b-h', 'q3b-m');
+    if (need.some(id => document.getElementById(id).value === ''))
+      return showError('日数・時間・分に空欄があります(0の場合は0を入力してください)。');
+    if (need.filter(id => id.endsWith('-days'))
+            .some(id => { const v = Number(document.getElementById(id).value); return v < 0 || v > 7; }))
+      return showError('日数は0〜7の範囲で入力してください。');
+   
     const vigDays  = states.q1a === 'yes' ? Math.min(7, Math.max(0, n('q1a-days'))) : 0;
     const vigMin   = states.q1a === 'yes' ? n('q1b-h')*60 + n('q1b-m') : 0;
     const modDays  = states.q2a === 'yes' ? Math.min(7, Math.max(0, n('q2a-days'))) : 0;
@@ -472,18 +489,18 @@
     const walkMin  = states.q3a === 'yes' ? n('q3b-h')*60 + n('q3b-m') : 0;
     const sedMin   = n('q4-h')*60 + n('q4-m');
 
-    const metVig   = Math.round(8.0 * vigMin  * vigDays);
-    const metMod   = Math.round(4.0 * modMin  * modDays);
-    const metWalk  = Math.round(3.3 * walkMin * walkDays);
+    const metVig   = 8.0 * vigMin  * vigDays;
+    const metMod   = 4.0 * modMin  * modDays;
+    const metWalk  = 3.3 * walkMin * walkDays;
     const metTotal = metVig + metMod + metWalk;
     const totalDays = vigDays + modDays + walkDays;
 
     let level = 'low';
     const reasons = [];
 
-    if (vigDays >= 3 && metVig >= 1500) {
+    if (vigDays >= 3 && metTotal >= 1500) {
       level = 'high';
-      reasons.push('強い身体活動を週3日以上実施し、1500 METs・分/週以上');
+      reasons.push('強い身体活動を週3日以上実施し、総活動量1500 METs・分/週以上');
     }
     if (totalDays >= 7 && metTotal >= 3000) {
       level = 'high';
@@ -494,14 +511,12 @@
         level = 'moderate';
         reasons.push('強い身体活動を週3日以上・1日20分以上');
       }
-      if (modDays >= 5 && modMin >= 30) {
+      const days30 = (modMin >= 30 ? modDays : 0) + (walkMin >= 30 ? walkDays : 0);
+      if (days30 >= 5) {
         level = 'moderate';
-        reasons.push('中等度の身体活動を週5日以上・1日30分以上');
+        reasons.push('1日30分以上の中等度の身体活動・歩行を合計週5日以上');
       }
-      if (walkDays >= 5 && walkMin >= 30) {
-        level = 'moderate';
-        reasons.push('歩行を週5日以上・1日30分以上');
-      }
+     
       if (totalDays >= 5 && metTotal >= 600) {
         level = 'moderate';
         reasons.push('週5日以上かつ総活動量600 METs・分/週以上');
@@ -537,10 +552,10 @@
         </div>
         ${reasonsHTML}
         <div class="result-mets">
-          <span class="met-chip">強い活動 ${metVig} METs・分/週</span>
-          <span class="met-chip">中等度 ${metMod} METs・分/週</span>
-          <span class="met-chip">歩行 ${metWalk} METs・分/週</span>
-          <span class="met-chip total">合計 ${metTotal} METs・分/週</span>
+          <span class="met-chip">強い活動 ${Math.round(metVig)} METs・分/週</span>
+          <span class="met-chip">中等度 ${Math.round(metMod)} METs・分/週</span>
+          <span class="met-chip">歩行 ${Math.round(metWalk)} METs・分/週</span>
+          <span class="met-chip total">合計 ${Math.round(metTotal)} METs・分/週</span>
           <span class="met-chip">座位 ${Math.round(sedMin)} 分/日</span>
         </div>
       </div>
